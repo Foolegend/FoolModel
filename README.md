@@ -16,9 +16,23 @@
 
 ## 1. 环境
 
-```bash
-pip install -r requirements.txt
+推荐使用项目内虚拟环境，避免和系统/conda 环境混用。
+
+Windows PowerShell：
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
+
+macOS / Linux：
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+```
+
+之后的命令用 `.venv\Scripts\python.exe`（Windows）或 `.venv/bin/python`（macOS/Linux），也可以先激活虚拟环境。
 
 需要 Python 3.10+、PyTorch 2.1+。脚本会自动选择 CUDA / MPS / CPU，也可以显式指定 `--device cpu`。
 
