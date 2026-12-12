@@ -1,0 +1,215 @@
+{"instruction": "请计算 0 + 9。", "response": "9"}
+{"instruction": "请计算 8 + 7。", "response": "15"}
+{"instruction": "0 + 9 = ?", "response": "9"}
+{"instruction": "求 1 与 3 的和。", "response": "4"}
+{"instruction": "计算：3 + 5 =", "response": "8"}
+{"instruction": "What is 1 + 7?", "response": "8"}
+{"instruction": "4 加 4 等于多少？", "response": "8"}
+{"instruction": "计算：2 + 0 =", "response": "2"}
+{"instruction": "8 加 5 等于多少？", "response": "13"}
+{"instruction": "请计算 4 + 2。", "response": "6"}
+{"instruction": "7 加 6 等于多少？", "response": "13"}
+{"instruction": "8 + 3 = ?", "response": "11"}
+{"instruction": "计算：4 + 3 =", "response": "7"}
+{"instruction": "What is 3 + 8?", "response": "11"}
+{"instruction": "2 + 3 = ?", "response": "5"}
+{"instruction": "What is 0 + 1?", "response": "1"}
+{"instruction": "中国的首都是哪里？", "response": "北京。"}
+{"instruction": "What is 8 + 8?", "response": "16"}
+{"instruction": "What is 5 + 8?", "response": "13"}
+{"instruction": "8 + 5 = ?", "response": "13"}
+{"instruction": "0 + 4 = ?", "response": "4"}
+{"instruction": "4 加 7 等于多少？", "response": "11"}
+{"instruction": "What is 5 + 1?", "response": "6"}
+{"instruction": "1 加 9 等于多少？", "response": "10"}
+{"instruction": "计算：1 + 8 =", "response": "9"}
+{"instruction": "What is 5 + 9?", "response": "14"}
+{"instruction": "请计算 4 + 6。", "response": "10"}
+{"instruction": "人类用什么器官呼吸？", "response": "肺。"}
+{"instruction": "计算：6 + 4 =", "response": "10"}
+{"instruction": "What is 6 + 4?", "response": "10"}
+{"instruction": "计算：0 + 3 =", "response": "3"}
+{"instruction": "计算：4 + 7 =", "response": "11"}
+{"instruction": "计算：8 + 8 =", "response": "16"}
+{"instruction": "求 6 与 9 的和。", "response": "15"}
+{"instruction": "计算：7 + 9 =", "response": "16"}
+{"instruction": "求 9 与 3 的和。", "response": "12"}
+{"instruction": "求 5 与 4 的和。", "response": "9"}
+{"instruction": "What is 4 + 1?", "response": "5"}
+{"instruction": "What is 7 + 5?", "response": "12"}
+{"instruction": "请计算 4 + 8。", "response": "12"}
+{"instruction": "计算：8 + 1 =", "response": "9"}
+{"instruction": "请计算 1 + 3。", "response": "4"}
+{"instruction": "求 8 与 4 的和。", "response": "12"}
+{"instruction": "4 + 5 = ?", "response": "9"}
+{"instruction": "2的平方是多少？", "response": "4。"}
+{"instruction": "What is 1 + 2?", "response": "3"}
+{"instruction": "2 加 8 等于多少？", "response": "10"}
+{"instruction": "水的化学式是什么？", "response": "H2O。"}
+{"instruction": "0 加 5 等于多少？", "response": "5"}
+{"instruction": "请计算 9 + 0。", "response": "9"}
+{"instruction": "求 8 与 9 的和。", "response": "17"}
+{"instruction": "2 加 4 等于多少？", "response": "6"}
+{"instruction": "What is 9 + 3?", "response": "12"}
+{"instruction": "请计算 9 + 6。", "response": "15"}
+{"instruction": "请计算 6 + 9。", "response": "15"}
+{"instruction": "8 + 4 = ?", "response": "12"}
+{"instruction": "一周有几天？", "response": "7天。"}
+{"instruction": "请计算 7 + 7。", "response": "14"}
+{"instruction": "求 0 与 0 的和。", "response": "0"}
+{"instruction": "5 + 6 = ?", "response": "11"}
+{"instruction": "What is 2 + 9?", "response": "11"}
+{"instruction": "What is 3 + 2?", "response": "5"}
+{"instruction": "What is 7 + 1?", "response": "8"}
+{"instruction": "0 加 8 等于多少？", "response": "8"}
+{"instruction": "What is 6 + 6?", "response": "12"}
+{"instruction": "求 2 与 1 的和。", "response": "3"}
+{"instruction": "5 + 9 = ?", "response": "14"}
+{"instruction": "请计算 6 + 7。", "response": "13"}
+{"instruction": "6 加 0 等于多少？", "response": "6"}
+{"instruction": "求 1 与 9 的和。", "response": "10"}
+{"instruction": "求 9 与 5 的和。", "response": "14"}
+{"instruction": "9 加 9 等于多少？", "response": "18"}
+{"instruction": "计算：8 + 9 =", "response": "17"}
+{"instruction": "请计算 1 + 7。", "response": "8"}
+{"instruction": "平年一年有多少天？", "response": "365天。"}
+{"instruction": "计算：7 + 2 =", "response": "9"}
+{"instruction": "计算：1 + 4 =", "response": "5"}
+{"instruction": "What is 4 + 0?", "response": "4"}
+{"instruction": "求 5 与 3 的和。", "response": "8"}
+{"instruction": "光在真空中的速度大约是多少？", "response": "每秒约30万公里。"}
+{"instruction": "7 + 8 = ?", "response": "15"}
+{"instruction": "计算：0 + 0 =", "response": "0"}
+{"instruction": "3 加 0 等于多少？", "response": "3"}
+{"instruction": "What is 1 + 8?", "response": "9"}
+{"instruction": "3 + 0 = ?", "response": "3"}
+{"instruction": "计算：5 + 7 =", "response": "12"}
+{"instruction": "求 6 与 5 的和。", "response": "11"}
+{"instruction": "求 7 与 0 的和。", "response": "7"}
+{"instruction": "1千米等于多少米？", "response": "1000米。"}
+{"instruction": "2 加 2 等于多少？", "response": "4"}
+{"instruction": "求 1 与 4 的和。", "response": "5"}
+{"instruction": "求 5 与 8 的和。", "response": "13"}
+{"instruction": "What is 1 + 1?", "response": "2"}
+{"instruction": "7 加 1 等于多少？", "response": "8"}
+{"instruction": "What is 7 + 4?", "response": "11"}
+{"instruction": "计算：4 + 9 =", "response": "13"}
+{"instruction": "求 0 与 8 的和。", "response": "8"}
+{"instruction": "9 加 0 等于多少？", "response": "9"}
+{"instruction": "求 5 与 0 的和。", "response": "5"}
+{"instruction": "1分钟等于多少秒？", "response": "60秒。"}
+{"instruction": "求 4 与 3 的和。", "response": "7"}
+{"instruction": "What is 1 + 0?", "response": "1"}
+{"instruction": "3的平方是多少？", "response": "9。"}
+{"instruction": "请计算 3 + 3。", "response": "6"}
+{"instruction": "What is 6 + 2?", "response": "8"}
+{"instruction": "求 4 与 1 的和。", "response": "5"}
+{"instruction": "求 2 与 9 的和。", "response": "11"}
+{"instruction": "计算：2 + 7 =", "response": "9"}
+{"instruction": "What is 7 + 7?", "response": "14"}
+{"instruction": "计算：6 + 3 =", "response": "9"}
+{"instruction": "5 + 4 = ?", "response": "9"}
+{"instruction": "3 加 3 等于多少？", "response": "6"}
+{"instruction": "求 9 与 8 的和。", "response": "17"}
+{"instruction": "求 3 与 9 的和。", "response": "12"}
+{"instruction": "计算：5 + 1 =", "response": "6"}
+{"instruction": "6 加 5 等于多少？", "response": "11"}
+{"instruction": "计算：8 + 0 =", "response": "8"}
+{"instruction": "求 7 与 9 的和。", "response": "16"}
+{"instruction": "请计算 7 + 6。", "response": "13"}
+{"instruction": "计算：9 + 4 =", "response": "13"}
+{"instruction": "9 + 9 = ?", "response": "18"}
+{"instruction": "7 加 5 等于多少？", "response": "12"}
+{"instruction": "What is 7 + 0?", "response": "7"}
+{"instruction": "2 加 6 等于多少？", "response": "8"}
+{"instruction": "求 1 与 1 的和。", "response": "2"}
+{"instruction": "求 6 与 2 的和。", "response": "8"}
+{"instruction": "计算：5 + 2 =", "response": "7"}
+{"instruction": "计算：3 + 2 =", "response": "5"}
+{"instruction": "1小时等于多少分钟？", "response": "60分钟。"}
+{"instruction": "计算：2 + 2 =", "response": "4"}
+{"instruction": "求 9 与 6 的和。", "response": "15"}
+{"instruction": "计算：4 + 2 =", "response": "6"}
+{"instruction": "What is 3 + 5?", "response": "8"}
+{"instruction": "计算：6 + 0 =", "response": "6"}
+{"instruction": "计算：0 + 7 =", "response": "7"}
+{"instruction": "请计算 9 + 4。", "response": "13"}
+{"instruction": "求 9 与 1 的和。", "response": "10"}
+{"instruction": "一年有几个月？", "response": "12个月。"}
+{"instruction": "6 + 7 = ?", "response": "13"}
+{"instruction": "1 加 5 等于多少？", "response": "6"}
+{"instruction": "7 + 4 = ?", "response": "11"}
+{"instruction": "8 加 1 等于多少？", "response": "9"}
+{"instruction": "4 加 9 等于多少？", "response": "13"}
+{"instruction": "求 9 与 2 的和。", "response": "11"}
+{"instruction": "What is 7 + 8?", "response": "15"}
+{"instruction": "请计算 8 + 6。", "response": "14"}
+{"instruction": "求 2 与 0 的和。", "response": "2"}
+{"instruction": "计算：8 + 6 =", "response": "14"}
+{"instruction": "计算：4 + 6 =", "response": "10"}
+{"instruction": "求 9 与 7 的和。", "response": "16"}
+{"instruction": "6 + 3 = ?", "response": "9"}
+{"instruction": "请计算 1 + 6。", "response": "7"}
+{"instruction": "请计算 6 + 8。", "response": "14"}
+{"instruction": "计算：1 + 2 =", "response": "3"}
+{"instruction": "中国的国庆节是哪一天？", "response": "10月1日。"}
+{"instruction": "计算：7 + 3 =", "response": "10"}
+{"instruction": "3 加 1 等于多少？", "response": "4"}
+{"instruction": "What is 0 + 7?", "response": "7"}
+{"instruction": "求 5 与 7 的和。", "response": "12"}
+{"instruction": "7 加 3 等于多少？", "response": "10"}
+{"instruction": "8 + 0 = ?", "response": "8"}
+{"instruction": "求 0 与 1 的和。", "response": "1"}
+{"instruction": "8 加 3 等于多少？", "response": "11"}
+{"instruction": "求 2 与 8 的和。", "response": "10"}
+{"instruction": "求 4 与 0 的和。", "response": "4"}
+{"instruction": "计算：3 + 4 =", "response": "7"}
+{"instruction": "What is 0 + 6?", "response": "6"}
+{"instruction": "请计算 9 + 1。", "response": "10"}
+{"instruction": "请计算 8 + 2。", "response": "10"}
+{"instruction": "请计算 9 + 8。", "response": "17"}
+{"instruction": "求 3 与 8 的和。", "response": "11"}
+{"instruction": "求 8 与 2 的和。", "response": "10"}
+{"instruction": "What is 4 + 8?", "response": "12"}
+{"instruction": "请计算 9 + 7。", "response": "16"}
+{"instruction": "请计算 6 + 6。", "response": "12"}
+{"instruction": "求 1 与 5 的和。", "response": "6"}
+{"instruction": "What is 5 + 3?", "response": "8"}
+{"instruction": "计算：2 + 1 =", "response": "3"}
+{"instruction": "求 3 与 4 的和。", "response": "7"}
+{"instruction": "0 + 3 = ?", "response": "3"}
+{"instruction": "0 + 2 = ?", "response": "2"}
+{"instruction": "请计算 2 + 5。", "response": "7"}
+{"instruction": "3 加 7 等于多少？", "response": "10"}
+{"instruction": "What is 5 + 0?", "response": "5"}
+{"instruction": "2 加 5 等于多少？", "response": "7"}
+{"instruction": "计算：6 + 1 =", "response": "7"}
+{"instruction": "5 加 2 等于多少？", "response": "7"}
+{"instruction": "What is 2 + 7?", "response": "9"}
+{"instruction": "What is 9 + 2?", "response": "11"}
+{"instruction": "计算：2 + 4 =", "response": "6"}
+{"instruction": "计算：6 + 8 =", "response": "14"}
+{"instruction": "求 3 与 6 的和。", "response": "9"}
+{"instruction": "求 0 与 5 的和。", "response": "5"}
+{"instruction": "2 加 3 等于多少？", "response": "5"}
+{"instruction": "1 + 0 = ?", "response": "1"}
+{"instruction": "请计算 3 + 6。", "response": "9"}
+{"instruction": "1 加 6 等于多少？", "response": "7"}
+{"instruction": "太阳从哪个方向升起？", "response": "东方。"}
+{"instruction": "8 加 7 等于多少？", "response": "15"}
+{"instruction": "计算：5 + 5 =", "response": "10"}
+{"instruction": "计算：0 + 4 =", "response": "4"}
+{"instruction": "求 5 与 6 的和。", "response": "11"}
+{"instruction": "请计算 6 + 1。", "response": "7"}
+{"instruction": "3 + 1 = ?", "response": "4"}
+{"instruction": "0 加 6 等于多少？", "response": "6"}
+{"instruction": "计算：0 + 2 =", "response": "2"}
+{"instruction": "地球上最大的洋是哪个？", "response": "太平洋。"}
+{"instruction": "求 4 与 5 的和。", "response": "9"}
+{"instruction": "5 + 5 = ?", "response": "10"}
+{"instruction": "请计算 7 + 2。", "response": "9"}
+{"instruction": "请计算 9 + 5。", "response": "14"}
+{"instruction": "请计算 2 + 6。", "response": "8"}
+{"instruction": "计算：3 + 9 =", "response": "12"}
+{"instruction": "4 + 4 = ?", "response": "8"}
+{"instruction": "What is 3 + 7?", "response": "10"}

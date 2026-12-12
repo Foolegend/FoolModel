@@ -1,0 +1,183 @@
+# 从零训练一个 Transformer：预训练 → SFT → 强化学习
+
+这是一个**完全自包含、可在 CPU 上跑通**的最小 Transformer 训练示例。模型、分词器、训练循环全部手写，只依赖 PyTorch。
+
+三个阶段共用同一个 GPT 风格的 decoder-only Transformer：
+
+| 阶段 | 脚本 | 数据 | 目标 |
+|---|---|---|---|
+| 1. 预训练 | `train_pretrain.py` | `data/pretrain.txt` 原始文本 | 下一个字符预测，学习语言/算术规律 |
+| 2. 监督微调 (SFT) | `train_sft.py` | `data/sft.jsonl` 指令-回答 | 学会按“指令模板”作答，只在回答上算 loss |
+| 3. 强化学习 (GRPO) | `train_rl.py` | `data/rl_prompts.jsonl` | 用可验证奖励提高答对率，同时用 KL 约束靠近 SFT 模型 |
+
+为了能在笔记本上验证整条链路，示例任务是**一位数加法**：数据由 `make_data.py` 自动生成，奖励直接判断回答的最后一个整数是否等于正确答案。真实任务只需替换数据和奖励函数。
+
+---
+
+## 1. 环境
+
+```bash
+pip install -r requirements.txt
+```
+
+需要 Python 3.10+、PyTorch 2.1+。脚本会自动选择 CUDA / MPS / CPU，也可以显式指定 `--device cpu`。
+
+## 2. 生成数据
+
+```bash
+python make_data.py
+```
+
+生成：
+
+- `data/pretrain.txt`：说明文字 + 3000 条 `a + b = c` 形式的原始文本（约 32K 字符）
+- `data/sft.jsonl`：215 条指令-回答样本（200 条加法 + 15 条常识问答）
+- `data/rl_prompts.jsonl`：100 条加法指令及标准答案
+
+## 3. 预训练
+
+```bash
+python train_pretrain.py \
+  --data data/pretrain.txt \
+  --out checkpoints/pretrain.pt \
+  --block_size 128 --n_layer 4 --n_head 4 --n_embd 128 \
+  --batch_size 32 --max_steps 1500 --lr 3e-3
+```
+
+输出示例：
+
+```
+device: cpu
+corpus: 31,796 chars, vocab: 296
+parameters: 825,472
+step     1 | lr 3.00e-05 | train loss 5.7651
+step   250 | lr 2.93e-03 | train loss 0.6986
+...
+  eval @  1500: train 0.4571 | val 0.4673
+saved checkpoint to checkpoints/pretrain.pt
+```
+
+CPU 上完整跑完约 3.5 分钟。
+
+预训练 checkpoint 里同时保存了模型权重、模型配置和字符表，后续阶段不需要再传模型超参数。
+
+**快速冒烟测试**（几分钟内跑完）：
+
+```bash
+python train_pretrain.py --max_steps 400 --eval_interval 200
+```
+
+## 4. 监督微调（SFT）
+
+```bash
+python train_sft.py \
+  --init checkpoints/pretrain.pt \
+  --data data/sft.jsonl \
+  --out checkpoints/sft.pt \
+  --epochs 40 --batch_size 16 --lr 5e-4
+```
+
+关键点：`data.py` 把 prompt 位置的 label 设为 `-100`（并且按“预测下一个 token”的约定把回答 label 左移一位），`CrossEntropyLoss(ignore_index=-100)` 会自动忽略这些位置，因此**只在回答 token 上计算损失**。如果忘记左移，模型会直接复制当前位置的 token，生成结果会退化。
+
+40 个 epoch 在 CPU 上约 10 秒，最终平均 loss 约 0.07。此时模型已经能正确回答 SFT 中见过的指令，但 RL 提示集里还有一些 SFT 未见过的“数字 + 句式”组合。
+
+SFT 后直接测试：
+
+```bash
+python sample.py --ckpt checkpoints/sft.pt --prompt "计算：3 + 5 =" --greedy
+```
+
+## 5. 强化学习（GRPO）
+
+```bash
+python train_rl.py \
+  --init checkpoints/sft.pt \
+  --data data/rl_prompts.jsonl \
+  --out checkpoints/rl.pt \
+  --steps 600 --batch_prompts 8 --group_size 4 \
+  --lr 5e-5 --beta 0.02
+```
+
+每一步：
+
+1. 取 8 条指令，每条用当前策略采样 4 个回答（共 32 个序列）；
+2. 奖励函数解析回答中的最后一个整数，与标准答案完全一致得 1 分，否则 0 分；
+3. 对每条指令的 4 个奖励做组内标准化，得到优势
+   `A_i = (r_i - mean(r)) / (std(r) + 1e-4)`（组均值即 baseline，无需 critic）；
+4. 损失为
+   `loss = -mean(A_i * log π(y_i|x)) + β * mean(KL(π || π_ref))`，
+   其中 `π_ref` 是冻结的 SFT 模型；
+5. 反向传播更新策略。
+
+训练前后会自动用贪心解码在 100 条指令上评测答对率（这 100 条就是 RL 的训练分布，因此衡量的是策略在该分布上的拟合程度）：
+
+```
+eval accuracy before RL: 56.0%
+step   20 | lr ... | reward 0.72
+  eval @ 200: greedy accuracy 73.0%
+...
+  eval @ 600: greedy accuracy 84.0%
+eval accuracy after RL: 84.0% (before 56.0%)
+saved checkpoint to checkpoints/rl.pt
+```
+
+CPU 上 600 步约 1 分钟。整条流水线（预训练 + SFT + RL）约 5 分钟。
+
+> 因为这是单步策略梯度（数据总是由当前策略生成的，重要性采样比值恒为 1），所以没有实现 PPO 的 ratio clipping。多步内层更新时再引入 clipping，就得到完整的 PPO-style GRPO。
+
+## 6. 推理
+
+```bash
+# 单条指令
+python sample.py --ckpt checkpoints/rl.pt --prompt "计算：7 + 8 ="
+
+# 交互式
+python sample.py --ckpt checkpoints/rl.pt
+
+# 预训练模型是续写器，不套指令模板
+python sample.py --ckpt checkpoints/pretrain.pt --raw --prompt "3 + 5 ="
+```
+
+## 代码结构
+
+```
+model.py           # GPT 架构、因果注意力、生成（采样/贪心/停用词）
+tokenizer.py       # 字符级分词器，未知字符映射为 <unk>
+data.py            # 指令模板、SFT Dataset、padding collate
+utils.py           # checkpoint、学习率调度、设备、随机种子
+make_data.py       # 生成玩具数据
+train_pretrain.py  # 阶段 1
+train_sft.py       # 阶段 2
+train_rl.py        # 阶段 3（GRPO）
+sample.py          # 推理
+```
+
+### 模型细节
+
+- Pre-LayerNorm decoder block：`x = x + Attn(LN(x)); x = x + MLP(LN(x))`
+- 多头因果自注意力使用 `F.scaled_dot_product_attention(is_causal=True)`
+- 输入 embedding 与输出投影共享权重
+- 残差投影使用 `0.02 / sqrt(2 * n_layer)` 初始化
+- 参数规模由 `--n_layer/--n_head/--n_embd/--block_size` 控制
+
+## 换成真实任务
+
+这个示例证明了训练管线是通的，但**字符级小模型 + 玩具数据不具备通用能力**。要训练真正有用的模型：
+
+1. **预训练数据**：换成 TinyStories、中文维基、OpenWebText 等大规模文本（几十 MB 起步，效果随数据量增长）。
+2. **分词器**：字符级换成 BPE（如 `tokenizers` 库训练 8K–32K 词表），否则序列会非常长。
+3. **模型规模**：GPU 上把 `n_layer/n_head/n_embd` 提到 12/12/768 或更大，并加入混合精度、梯度累积。
+4. **SFT 数据**：换成 Alpaca、Firefly 等指令数据，保持“prompt 不算 loss”的做法。
+5. **奖励函数**：把 `train_rl.py` 里的整数匹配替换成数学判题（GSM8K）、单元测试（代码）、或奖励模型打分（人类偏好）。
+6. **RL 算法**：真实场景通常需要 PPO 的 ratio clipping、多轮内层更新、batch 级优势归一化和参考模型 KL 控制器。
+
+## 常见问题
+
+**Q: 为什么 SFT 后模型只会输出数字，不会说完整句子？**
+A: 示例的 SFT 回答全是整数。换真实数据即可。
+
+**Q: 所有奖励都一样时怎么办？**
+A: 组内方差为 0 时优势为 0，此时只有 KL 项产生梯度，策略不会偏离参考模型。可以增大 `--group_size`、提高采样温度，或等策略产生对错混合。
+
+**Q: CPU 太慢？**
+A: 先跑冒烟测试：`train_pretrain.py --max_steps 400`、`train_sft.py --epochs 3`、`train_rl.py --steps 30`。有 GPU 时脚本会自动使用。
