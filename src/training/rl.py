@@ -20,14 +20,14 @@ import re
 import torch
 import torch.nn.functional as F
 
-from data import read_jsonl, render_prompt
-from utils import (
+from ..core.utils import (
     cosine_lr,
     load_checkpoint,
     resolve_device,
     save_checkpoint,
     set_seed,
 )
+from ..datasets.dataset import read_jsonl, render_prompt
 
 NUMBER_RE = re.compile(r"-?\d+")
 

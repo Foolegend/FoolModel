@@ -7,9 +7,9 @@ from pathlib import Path
 
 import torch
 
-from model import GPT, GPTConfig
-from tokenizer import CharTokenizer
-from utils import (
+from ..core.model import GPT, GPTConfig
+from ..core.tokenizer import CharTokenizer
+from ..core.utils import (
     cosine_lr,
     read_tokenizer_texts,
     resolve_device,

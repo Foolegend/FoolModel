@@ -6,11 +6,11 @@
 
 | 阶段 | 脚本 | 数据 | 目标 |
 |---|---|---|---|
-| 1. 预训练 | `train_pretrain.py` | `data/pretrain.txt` 原始文本 | 下一个字符预测，学习语言/算术规律 |
-| 2. 监督微调 (SFT) | `train_sft.py` | `data/sft.jsonl` 指令-回答 | 学会按“指令模板”作答，只在回答上算 loss |
-| 3. 强化学习 (GRPO) | `train_rl.py` | `data/rl_prompts.jsonl` | 用可验证奖励提高答对率，同时用 KL 约束靠近 SFT 模型 |
+| 1. 预训练 | `src.training.pretrain` | `data/pretrain.txt` 原始文本 | 下一个字符预测，学习语言/算术规律 |
+| 2. 监督微调 (SFT) | `src.training.sft` | `data/sft.jsonl` 指令-回答 | 学会按“指令模板”作答，只在回答上算 loss |
+| 3. 强化学习 (GRPO) | `src.training.rl` | `data/rl_prompts.jsonl` | 用可验证奖励提高答对率，同时用 KL 约束靠近 SFT 模型 |
 
-为了能在笔记本上验证整条链路，示例任务是**一位数加法**：数据由 `make_data.py` 自动生成，奖励直接判断回答的最后一个整数是否等于正确答案。真实任务只需替换数据和奖励函数。
+为了能在笔记本上验证整条链路，示例任务是**一位数加法**：数据由 `src.datasets.make_data` 自动生成，奖励直接判断回答的最后一个整数是否等于正确答案。真实任务只需替换数据和奖励函数。
 
 ---
 
@@ -25,7 +25,7 @@ pip install -r requirements.txt
 ## 2. 生成数据
 
 ```bash
-python make_data.py
+python -m src.datasets.make_data
 ```
 
 生成：
@@ -37,7 +37,7 @@ python make_data.py
 ## 3. 预训练
 
 ```bash
-python train_pretrain.py \
+python -m src.training.pretrain \
   --data data/pretrain.txt \
   --out checkpoints/pretrain.pt \
   --block_size 128 --n_layer 4 --n_head 4 --n_embd 128 \
@@ -64,33 +64,33 @@ CPU 上完整跑完约 3.5 分钟。
 **快速冒烟测试**（几分钟内跑完）：
 
 ```bash
-python train_pretrain.py --max_steps 400 --eval_interval 200
+python -m src.training.pretrain --max_steps 400 --eval_interval 200
 ```
 
 ## 4. 监督微调（SFT）
 
 ```bash
-python train_sft.py \
+python -m src.training.sft \
   --init checkpoints/pretrain.pt \
   --data data/sft.jsonl \
   --out checkpoints/sft.pt \
   --epochs 40 --batch_size 16 --lr 5e-4
 ```
 
-关键点：`data.py` 把 prompt 位置的 label 设为 `-100`（并且按“预测下一个 token”的约定把回答 label 左移一位），`CrossEntropyLoss(ignore_index=-100)` 会自动忽略这些位置，因此**只在回答 token 上计算损失**。如果忘记左移，模型会直接复制当前位置的 token，生成结果会退化。
+关键点：`src/datasets/dataset.py` 把 prompt 位置的 label 设为 `-100`（并且按“预测下一个 token”的约定把回答 label 左移一位），`CrossEntropyLoss(ignore_index=-100)` 会自动忽略这些位置，因此**只在回答 token 上计算损失**。如果忘记左移，模型会直接复制当前位置的 token，生成结果会退化。
 
 40 个 epoch 在 CPU 上约 10 秒，最终平均 loss 约 0.07。此时模型已经能正确回答 SFT 中见过的指令，但 RL 提示集里还有一些 SFT 未见过的“数字 + 句式”组合。
 
 SFT 后直接测试：
 
 ```bash
-python sample.py --ckpt checkpoints/sft.pt --prompt "计算：3 + 5 =" --greedy
+python -m src.inference.sample --ckpt checkpoints/sft.pt --prompt "计算：3 + 5 =" --greedy
 ```
 
 ## 5. 强化学习（GRPO）
 
 ```bash
-python train_rl.py \
+python -m src.training.rl \
   --init checkpoints/sft.pt \
   --data data/rl_prompts.jsonl \
   --out checkpoints/rl.pt \
@@ -129,28 +129,37 @@ CPU 上 600 步约 1 分钟。整条流水线（预训练 + SFT + RL）约 5 分
 
 ```bash
 # 单条指令
-python sample.py --ckpt checkpoints/rl.pt --prompt "计算：7 + 8 ="
+python -m src.inference.sample --ckpt checkpoints/rl.pt --prompt "计算：7 + 8 ="
 
 # 交互式
-python sample.py --ckpt checkpoints/rl.pt
+python -m src.inference.sample --ckpt checkpoints/rl.pt
 
 # 预训练模型是续写器，不套指令模板
-python sample.py --ckpt checkpoints/pretrain.pt --raw --prompt "3 + 5 ="
+python -m src.inference.sample --ckpt checkpoints/pretrain.pt --raw --prompt "3 + 5 ="
 ```
 
 ## 代码结构
 
 ```
-model.py           # GPT 架构、因果注意力、生成（采样/贪心/停用词）
-tokenizer.py       # 字符级分词器，未知字符映射为 <unk>
-data.py            # 指令模板、SFT Dataset、padding collate
-utils.py           # checkpoint、学习率调度、设备、随机种子
-make_data.py       # 生成玩具数据
-train_pretrain.py  # 阶段 1
-train_sft.py       # 阶段 2
-train_rl.py        # 阶段 3（GRPO）
-sample.py          # 推理
+src/
+├── core/
+│   ├── model.py        # GPT 架构、因果注意力、生成（采样/贪心/停用词）
+│   ├── tokenizer.py    # 字符级分词器，未知字符映射为 <unk>
+│   └── utils.py        # checkpoint、学习率调度、设备、随机种子
+├── datasets/
+│   ├── dataset.py      # 指令模板、SFT Dataset、padding collate
+│   └── make_data.py    # 生成玩具数据
+├── training/
+│   ├── pretrain.py     # 阶段 1：预训练
+│   ├── sft.py          # 阶段 2：SFT
+│   └── rl.py           # 阶段 3：GRPO
+└── inference/
+    └── sample.py       # 推理
+data/                   # 运行时生成的数据
+checkpoints/            # 运行时生成的模型权重
 ```
+
+所有命令都在仓库根目录执行（`python -m` 需要能在当前目录找到 `src` 包）。
 
 ### 模型细节
 
@@ -168,7 +177,7 @@ sample.py          # 推理
 2. **分词器**：字符级换成 BPE（如 `tokenizers` 库训练 8K–32K 词表），否则序列会非常长。
 3. **模型规模**：GPU 上把 `n_layer/n_head/n_embd` 提到 12/12/768 或更大，并加入混合精度、梯度累积。
 4. **SFT 数据**：换成 Alpaca、Firefly 等指令数据，保持“prompt 不算 loss”的做法。
-5. **奖励函数**：把 `train_rl.py` 里的整数匹配替换成数学判题（GSM8K）、单元测试（代码）、或奖励模型打分（人类偏好）。
+5. **奖励函数**：把 `src/training/rl.py` 里的整数匹配替换成数学判题（GSM8K）、单元测试（代码）、或奖励模型打分（人类偏好）。
 6. **RL 算法**：真实场景通常需要 PPO 的 ratio clipping、多轮内层更新、batch 级优势归一化和参考模型 KL 控制器。
 
 ## 常见问题
@@ -180,4 +189,4 @@ A: 示例的 SFT 回答全是整数。换真实数据即可。
 A: 组内方差为 0 时优势为 0，此时只有 KL 项产生梯度，策略不会偏离参考模型。可以增大 `--group_size`、提高采样温度，或等策略产生对错混合。
 
 **Q: CPU 太慢？**
-A: 先跑冒烟测试：`train_pretrain.py --max_steps 400`、`train_sft.py --epochs 3`、`train_rl.py --steps 30`。有 GPU 时脚本会自动使用。
+A: 先跑冒烟测试：`python -m src.training.pretrain --max_steps 400`、`python -m src.training.sft --epochs 3`、`python -m src.training.rl --steps 30`。有 GPU 时脚本会自动使用。

@@ -7,8 +7,8 @@ from pathlib import Path
 
 import torch
 
-from model import GPT, GPTConfig
-from tokenizer import CharTokenizer
+from .model import GPT, GPTConfig
+from .tokenizer import CharTokenizer
 
 
 def set_seed(seed: int) -> None:

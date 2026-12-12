@@ -1,9 +1,9 @@
 """Generate with a trained checkpoint.
 
 Examples:
-    python sample.py --ckpt checkpoints/rl.pt --prompt "计算：3 + 5 ="
-    python sample.py --ckpt checkpoints/rl.pt           # interactive
-    python sample.py --ckpt checkpoints/pretrain.pt --raw --prompt "3 + 5 ="
+    python -m src.inference.sample --ckpt checkpoints/rl.pt --prompt "计算：3 + 5 ="
+    python -m src.inference.sample --ckpt checkpoints/rl.pt   # interactive
+    python -m src.inference.sample --ckpt checkpoints/pretrain.pt --raw --prompt "3 + 5 ="
 """
 
 from __future__ import annotations
@@ -12,8 +12,8 @@ import argparse
 
 import torch
 
-from data import render_prompt
-from utils import load_checkpoint, resolve_device
+from ..core.utils import load_checkpoint, resolve_device
+from ..datasets.dataset import render_prompt
 
 
 def parse_args() -> argparse.Namespace:

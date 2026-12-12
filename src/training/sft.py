@@ -10,14 +10,14 @@ import argparse
 import torch
 from torch.utils.data import DataLoader
 
-from data import SFTDataset, make_sft_collate
-from utils import (
+from ..core.utils import (
     cosine_lr,
     load_checkpoint,
     resolve_device,
     save_checkpoint,
     set_seed,
 )
+from ..datasets.dataset import SFTDataset, make_sft_collate
 
 
 def parse_args() -> argparse.Namespace:
