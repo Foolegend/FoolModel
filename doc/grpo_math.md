@@ -3,8 +3,9 @@
 > **代码仓库**：[Foolegend/FoolModel](https://github.com/Foolegend/FoolModel)
 > （`release-foolmode-v1` 分支：https://github.com/Foolegend/FoolModel/tree/release-foolmode-v1 ）
 >
-> **对应源码**：`src/training/rl.py`（原始 GRPO）、`src/training/rl2.py`
-> （按 5.3 节修正 KL 梯度加权），以及 `src/datasets/dataset.py`、`src/core/model.py` 等。
+> **对应源码**：`src/training/rl.py`（**简化版 GRPO**：单步 on-policy、无 PPO clip，
+> KL 项用 k1 差值直接入 loss）、`src/training/rl2.py`（按 5.3 节修正 KL 梯度加权的版本），
+> 以及 `src/datasets/dataset.py`、`src/core/model.py` 等。
 > 本文中所有 `rl.py:行号`、`rl2.py` 等代码引用均基于该仓库的 `release-foolmode-v1` 分支。
 >
 > 内容：从 KL 正则化 RL 目标出发，逐步推导策略梯度、组内相对优势、GRPO/PPO 代理目标
