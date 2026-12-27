@@ -14,8 +14,9 @@
 |------|------|
 | $x$ | prompt（指令），来自数据集 $\mathcal{D}$ |
 | $y=(y_1,\dots,y_L)$ | completion（回答），$y_t\in V$ 是第 $t$ 个 token |
-| $\pi_\theta(y\mid x)=\prod_{t=1}^{L}\pi_\theta(y_t\mid x,y_{<t})$ | 自回归策略 |
-| $\pi_{\text{ref}}$ | 冻结的 SFT 参考模型 |
+| $\theta$ | 策略（模型）的参数，即神经网络的权重；训练中通过梯度更新，初始化为 SFT checkpoint |
+| $\pi_\theta(y\mid x)=\prod_{t=1}^{L}\pi_\theta(y_t\mid x,y_{<t})$ | 自回归策略（由参数 $\theta$ 参数化） |
+| $\pi_{\text{ref}}$ | 冻结的 SFT（监督微调）参考模型（reference，即"参考"）；由 SFT checkpoint 加载、不参与梯度更新（代码里 `eval()`），训练开始时 $\pi_\theta=\pi_{\text{ref}}$，在 KL 惩罚项中作为被约束贴近的目标 |
 | $r(x,y)\in\{0,1\}$ | 可验证奖励（答案是否正确） |
 | $\beta>0$ | KL 惩罚系数（`--beta`） |
 | $G$ | 每个 prompt 的采样组大小（`--group_size`，同一 prompt 采几个回答） |
