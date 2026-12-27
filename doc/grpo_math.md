@@ -2,7 +2,7 @@
 
 > **代码仓库**：[Foolegend/FoolModel](https://github.com/Foolegend/FoolModel)（`release-foolmode-v1` 分支：https://github.com/Foolegend/FoolModel/tree/release-foolmode-v1 ）
 >
-> **对应源码**：`src/training/rl.py`（**简化版 GRPO**：单步 on-policy、无 PPO clip，KL 项用 k1 差值直接入 loss）、`src/training/rl2.py`（按 5.3 节修正 KL 梯度加权的版本），以及 `src/datasets/dataset.py`、`src/core/model.py` 等。本文中所有 `rl.py:行号`、`rl2.py` 等代码引用均基于该仓库的 `release-foolmode-v1` 分支。
+> **对应源码**：`src/training/grpo.py`（**简化版 GRPO**：单步 on-policy、无 PPO clip，KL 项用 k1 差值直接入 loss）、`src/training/grpo_klfix.py`（按 5.3 节修正 KL 梯度加权的版本），以及 `src/datasets/dataset.py`、`src/core/model.py` 等。本文中所有 `grpo.py:行号`、`grpo_klfix.py` 等代码引用均基于该仓库的 `release-foolmode-v1` 分支。
 >
 > 内容：从 KL 正则化 RL 目标出发，逐步推导策略梯度、组内相对优势、GRPO/PPO 代理目标以及 KL 惩罚的估计方式。
 
@@ -475,7 +475,7 @@ $$
 
 这样 DPO **不需要训练显式的奖励模型 $r_\phi$，也不需要 PPO 采样和 RL 循环**，直接用偏好对做类似分类的监督学习；"奖励"被隐式地表示为$\beta\log\frac{\pi_\theta}{\pi_{\text{ref}}}$ 的 log 比值。注意 $Z(x)$ 在比较时消掉，所以奖励只确定到"与 prompt 有关的常数"的等价类。
 
-回到本代码：GRPO 的奖励 $r$ 是程序化、可验证的（答对 = 1），所以不需要奖励模型；但它优化的 $J(\theta)$ 与 RLHF 是同一个目标，只是把 $r_\phi$ 换成了 verifier（即 `src/training/rl.py` 里的 `reward_from_completion`：解析回答最后一个整数，判断是否等于标准答案）。目标函数形式完全相同：
+回到本代码：GRPO 的奖励 $r$ 是程序化、可验证的（答对 = 1），所以不需要奖励模型；但它优化的 $J(\theta)$ 与 RLHF 是同一个目标，只是把 $r_\phi$ 换成了 verifier（即 `src/training/grpo.py` 里的 `reward_from_completion`：解析回答最后一个整数，判断是否等于标准答案）。目标函数形式完全相同：
 
 $$
 \underbrace{\mathbb{E}_{y\sim\pi_\theta}[r_\phi(x,y)]-\beta\,\mathrm{KL}(\pi_\theta\|\pi_{\text{ref}})}_{\text{RLHF}}
@@ -1012,7 +1012,7 @@ $$
 
   在 $\mathcal{L}_{\text{pg}}$ 里把"采样回答 $y_i$"换成"人工标注 $y_i^*$"，并把所有 $A_i$ 设为 $1$，就得到上式。所以 SFT 相当于"数据固定（off-policy）、权重恒为 1" 的特例；RL 则是"$y_i$ 由当前策略自采样（on-policy）、权重 $A_i$ 随相对奖励变化"。（严格说 $A_i$ 可以为负，是**带符号的优势加权**；$A_i>0$ 的部分与reward-weighted regression 一致。）
 
-代码中对应 `rl.py:258-259`：
+代码中对应 `grpo.py:258-259`：
 
 ```python
 seq_logp = (tok_logp * mask).sum(dim=1)       # Σ_t m_t log π_θ
@@ -1123,17 +1123,17 @@ on-policy 的好处是策略梯度定理直接适用、方差和偏差可控；�
 
 本代码是 on-policy：每步先用当前 $\pi_\theta$ 采样回答，再用同一模型计算 loss、只更新一步，所以重要性采样比值恒为 1、无需 clip。具体见下面每个 batch 的流程。
 
-`rl.py` 每个 batch：
+`grpo.py` 每个 batch：
 
 1. 用**当前**模型采样 $\{y_i\}$；
 2. 用当前模型计算 `tok_logp`；
 3. 只做**一次** `optimizer.step()`。
 
-所以在计算 loss 的时刻，行为策略就是当前策略，$\rho_{i,t}\equiv 1$，clip 永远不会触发，代码只需实现 (11)。这也对应文件头注释`rl.py:9-11` 的说明。
+所以在计算 loss 的时刻，行为策略就是当前策略，$\rho_{i,t}\equiv 1$，clip 永远不会触发，代码只需实现 (11)。这也对应文件头注释`grpo.py:9-11` 的说明。
 
 ### 4.3 与代码目标函数的对应
 
-代码中（`rl.py:258-263`）：
+代码中（`grpo.py:258-263`）：
 
 ```python
 seq_logp = (tok_logp * mask).sum(dim=1)       # Σ_t m_t log π_θ
@@ -1157,9 +1157,9 @@ $$
 - prompt 位置和 padding 位置为 $0$；
 - 回答（completion）token 位置为 $1$。
 
-代码里构造 `comp_mask`：`[0.0] * len(prompt_ids) + [1.0] * len(comp)`（`rl.py:234`），padding 自动为 0。
+代码里构造 `comp_mask`：`[0.0] * len(prompt_ids) + [1.0] * len(comp)`（`grpo.py:234`），padding 自动为 0。
 
-**为什么取 `comp_mask[:, 1:]` 而不是整个 mask**：`token_logprobs`（`rl.py:180-183`）里
+**为什么取 `comp_mask[:, 1:]` 而不是整个 mask**：`token_logprobs`（`grpo.py:180-183`）里
 
 ```python
 logits = net(input_ids)                    # logits[:, t] 预测 input_ids[:, t+1]
@@ -1383,7 +1383,7 @@ loss = pg_loss + args.beta * kl_penalty.mean()
 - `log_ratio = tok_logp - ref_logp` 是**对数比值** $\log\frac{\pi_\theta(y_{i,t})}{\pi_{\text{ref}}(y_{i,t})}$（它的 `exp` 才是概率比值$\pi_\theta/\pi_{\text{ref}}$），并且 `.detach()` 已停止梯度；
 - `log_ratio * tok_logp` 乘的是"停止梯度的 log 比值系数 × 对数概率"。对 `tok_logp` 求导得到 $\log\frac{\pi_\theta}{\pi_{\text{ref}}}\nabla_\theta\log\pi_\theta$，正好是 (17) 中需要的 KL 梯度项，而不是"概率 × 概率"或"比值 × 概率"。
 
-注意：**源代码 `rl.py:261-263` 实际不是这样写的**——它的 kl 是`((tok_logp - ref_logp) * mask).sum(dim=1) / lengths`，没有乘 detached 的 `log_ratio`；上面这段是"让 KL 惩罚真正有梯度"的修正版，二者的差异见 5.3 节开头。
+注意：**源代码 `grpo.py:261-263` 实际不是这样写的**——它的 kl 是`((tok_logp - ref_logp) * mask).sum(dim=1) / lengths`，没有乘 detached 的 `log_ratio`；上面这段是"让 KL 惩罚真正有梯度"的修正版，二者的差异见 5.3 节开头。
 
 （等价于把 $-β\,\mathrm{sg}(\log\text{-ratio})$ 作为逐 token 的 reward shaping。）这里 $\mathrm{sg}(\cdot)$ 是 **stop-gradient（停止梯度）** 的数学记号：被 $\mathrm{sg}$ 包住的项按常数处理、不对它求导，等价于代码里的 `.detach()`（TensorFlow 的 `tf.stop_gradient`、JAX 的 `jax.lax.stop_gradient`）。PyTorch 的 `.detach()` 返回一个**数值相同、但脱离计算图**的张量（`requires_grad=False`）：前向计算的值不变，但反向传播时不会通过它把梯度传给参数。如果不用 `.detach()`，`log_ratio * tok_logp` 求导时会把 `log_ratio` 里的`tok_logp` 也一起求导，多出不需要的项；用了 `.detach()` 后梯度只剩`log_ratio × ∇logπ_θ`。所以要的是"log 比值这个系数数值不变，只让 $\log\pi_\theta$ 那一项产生梯度"。原版 GRPO 使用的 k3 也是另一种实践有效的代理形式，而非 (17) 的逐项展开。
 
@@ -1465,21 +1465,21 @@ $$
 
 ## 7. 代码逐项对照
 
-> 代码位置基于仓库 [Foolegend/FoolModel](https://github.com/Foolegend/FoolModel)的 `release-foolmode-v1` 分支（`src/training/rl.py`）。
+> 代码位置基于仓库 [Foolegend/FoolModel](https://github.com/Foolegend/FoolModel)的 `release-foolmode-v1` 分支（`src/training/grpo.py`）。
 
 | 数学量 | 公式 | 代码位置 |
 |--------|------|----------|
-| 可验证奖励 $r(x,y)$ | 最后一个整数是否等于答案 | `rl.py:60-68`, `rl.py:218` |
-| 组内均值 $\bar r$ | $\frac{1}{G}\sum_j r_j$ | `rl.py:223` |
-| 组内标准差 $\sigma_r$ | `std(unbiased=False)` | `rl.py:222-224` |
-| 相对优势 $A_i$ | $\frac{r_i-\bar r}{\sigma_r+\epsilon}$，$\sigma_r\le 10^{-6}$ 时置 0 | `rl.py:222-227` |
-| completion mask $m_t$ | prompt 位置 0，completion 位置 1 | `rl.py:234`, `rl.py:246-251` |
-| token 对数概率 $\log\pi_\theta$ | `log_softmax` + `gather` | `rl.py:176-183` |
-| 序列对数概率 $\sum_t m_t\log\pi_\theta$ | `(tok_logp * mask).sum(dim=1)` | `rl.py:258` |
-| 策略梯度损失 | $-\frac{1}{N}\sum_i A_i\sum_t\log\pi_\theta$ | `rl.py:259` |
-| k1 KL 惩罚 | $\frac{1}{L}\sum_t(\log\pi_\theta-\log\pi_{\text{ref}})$ | `rl.py:261-263` |
-| 参考模型 | 冻结的 SFT 模型，`eval()` | `rl.py:154-157` |
-| 单步 on-policy | $\rho\equiv1$，无 clip | `rl.py:9-11`, `rl.py:265-268` |
+| 可验证奖励 $r(x,y)$ | 最后一个整数是否等于答案 | `grpo.py:60-68`, `grpo.py:218` |
+| 组内均值 $\bar r$ | $\frac{1}{G}\sum_j r_j$ | `grpo.py:223` |
+| 组内标准差 $\sigma_r$ | `std(unbiased=False)` | `grpo.py:222-224` |
+| 相对优势 $A_i$ | $\frac{r_i-\bar r}{\sigma_r+\epsilon}$，$\sigma_r\le 10^{-6}$ 时置 0 | `grpo.py:222-227` |
+| completion mask $m_t$ | prompt 位置 0，completion 位置 1 | `grpo.py:234`, `grpo.py:246-251` |
+| token 对数概率 $\log\pi_\theta$ | `log_softmax` + `gather` | `grpo.py:176-183` |
+| 序列对数概率 $\sum_t m_t\log\pi_\theta$ | `(tok_logp * mask).sum(dim=1)` | `grpo.py:258` |
+| 策略梯度损失 | $-\frac{1}{N}\sum_i A_i\sum_t\log\pi_\theta$ | `grpo.py:259` |
+| k1 KL 惩罚 | $\frac{1}{L}\sum_t(\log\pi_\theta-\log\pi_{\text{ref}})$ | `grpo.py:261-263` |
+| 参考模型 | 冻结的 SFT 模型，`eval()` | `grpo.py:154-157` |
+| 单步 on-policy | $\rho\equiv1$，无 clip | `grpo.py:9-11`, `grpo.py:265-268` |
 
 ---
 
@@ -1489,7 +1489,7 @@ $$
 
 1. **序列级而非长度归一化的策略梯度**：原版 GRPO 对每个回答除以 $L_i$（式 (12) 中的 $1/L_i$），代码 (16) 只用 $\sum_t\log\pi_\theta$，相当于按长度加权，长回答的梯度更大。`--max_new_tokens=8` 时影响较小，但严格对齐应加 $1/L_i$。
 2. **KL 项形式**：代码用 k1 差值直接入 loss，而精确梯度 (17) 需要 log 比值做系数（见 5.3）。
-3. **采样与打分不完全同分布**：`generate` 中使用了 `temperature` 与 `top_k`（`rl.py:95-101`, `src/core/model.py:189-200`），而 loss 里的 `tok_logp` 用原始logits 计算。行为策略 $q$ 与 $\pi_\theta$ 略有差异，严格来说 $\rho\ne1$；默认 `temperature=1.0`、`top_k=50` 时偏差有限，代码没有做重要性采样修正。
+3. **采样与打分不完全同分布**：`generate` 中使用了 `temperature` 与 `top_k`（`grpo.py:95-101`, `src/core/model.py:189-200`），而 loss 里的 `tok_logp` 用原始logits 计算。行为策略 $q$ 与 $\pi_\theta$ 略有差异，严格来说 $\rho\ne1$；默认 `temperature=1.0`、`top_k=50` 时偏差有限，代码没有做重要性采样修正。
 4. **长短序列 padding**：mask 保证 prompt 与 padding 不计入 loss，所以有效梯度只来自completion token。
 
 ---

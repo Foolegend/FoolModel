@@ -8,8 +8,8 @@
 |---|---|---|---|
 | 1. 预训练 | `src.training.pretrain` | `data/pretrain.txt` 原始文本 | 下一个字符预测，学习语言/算术规律 |
 | 2. 监督微调 (SFT) | `src.training.sft` | `data/sft.jsonl` 指令-回答 | 学会按“指令模板”作答，只在回答上算 loss |
-| 3. 强化学习 (GRPO) | `src.training.rl` | `data/rl_prompts.jsonl` | 用可验证奖励提高答对率，同时用 KL 约束靠近 SFT 模型 |
-| 3b. GRPO 变体 | `src.training.rl2` / `rl3` | `data/rl_prompts.jsonl` | `rl2` 修正 KL 梯度；`rl3` 按原始 GRPO 论文实现（ratio clipping + k3 KL + 多步内层更新） |
+| 3. 强化学习 (GRPO) | `src.training.grpo` | `data/rl_prompts.jsonl` | 用可验证奖励提高答对率，同时用 KL 约束靠近 SFT 模型 |
+| 3b. GRPO 变体 | `src.training.grpo_klfix` / `grpo_original` | `data/rl_prompts.jsonl` | `grpo_klfix` 修正 KL 梯度；`grpo_original` 按原始 GRPO 论文实现（ratio clipping + k3 KL + 多步内层更新） |
 
 为了能在笔记本上验证整条链路，示例任务是**一位数加法**：数据由 `src.datasets.make_data` 自动生成，奖励直接判断回答的最后一个整数是否等于正确答案。真实任务只需替换数据和奖励函数。
 
@@ -105,7 +105,7 @@ python -m src.inference.sample --ckpt checkpoints/sft.pt --prompt "计算：3 + 
 ## 5. 强化学习（GRPO）
 
 ```bash
-python -m src.training.rl \
+python -m src.training.grpo \
   --init checkpoints/sft.pt \
   --data data/rl_prompts.jsonl \
   --out checkpoints/rl.pt \
@@ -140,12 +140,12 @@ CPU 上 600 步约 1 分钟。整条流水线（预训练 + SFT + RL）约 5 分
 
 > 因为这是单步策略梯度（数据总是由当前策略生成的，重要性采样比值恒为 1），所以没有实现 PPO 的 ratio clipping。多步内层更新时再引入 clipping，就得到完整的 PPO-style GRPO。
 
-### rl2：修正 KL 梯度加权的 GRPO
+### grpo_klfix（原 rl2）：修正 KL 梯度加权的 GRPO
 
-`src/training/rl2.py` 与 `rl.py` 其他部分完全相同，唯一区别是 KL 项的计算方式：
+`src/training/grpo_klfix.py` 与 `grpo.py` 其他部分完全相同，唯一区别是 KL 项的计算方式：
 
-- `rl.py` 把 k1 差值 `mean(log π_θ - log π_ref)` 直接加进 loss；对 θ 求导得到的是 `β·∇log π_θ`，在 on-policy 采样下期望为 0，KL 项几乎不产生约束（细节见 `doc/grpo_math.md` 5.3 节）。
-- `rl2.py` 先对 log 比值做停止梯度（`.detach()`），再乘 `log π_θ`：
+- `grpo.py` 把 k1 差值 `mean(log π_θ - log π_ref)` 直接加进 loss；对 θ 求导得到的是 `β·∇log π_θ`，在 on-policy 采样下期望为 0，KL 项几乎不产生约束（细节见 `doc/grpo_math.md` 5.3 节）。
+- `grpo_klfix.py` 先对 log 比值做停止梯度（`.detach()`），再乘 `log π_θ`：
 
   ```python
   log_ratio = (tok_logp - ref_logp).detach()
@@ -158,7 +158,7 @@ CPU 上 600 步约 1 分钟。整条流水线（预训练 + SFT + RL）约 5 分
 用法：
 
 ```bash
-python -m src.training.rl2 \
+python -m src.training.grpo_klfix \
   --init checkpoints/sft.pt \
   --data data/rl_prompts.jsonl \
   --out checkpoints/rl2.pt \
@@ -168,9 +168,9 @@ python -m src.training.rl2 \
 
 CPU 上 600 步约 1 分钟，实测贪心准确率同样从 56.0% 提升到 84.0%。
 
-### rl3：按原始 GRPO 论文实现的版本
+### grpo_original（原 rl3）：按原始 GRPO 论文实现的版本
 
-`src/training/rl3.py` 按 DeepSeekMath GRPO 的核心要素实现：
+`src/training/grpo_original.py` 按 DeepSeekMath GRPO 的核心要素实现：
 
 - 每个外层 step 先从当前策略 $\pi_{\text{old}}$ 为每个 prompt 采 $G$ 个回答；
 - 对同一批数据做 `--inner_steps`（默认 4，即论文里的 $\mu$）次梯度更新；后续内层更新时 $\pi_\theta$ 已改变，因此使用逐 token 重要性采样比值 $\rho=\pi_\theta/\pi_{\text{old}}$，并用 `--clip_eps`（默认 0.2）做 PPO 风格 clipping：
@@ -182,7 +182,7 @@ CPU 上 600 步约 1 分钟，实测贪心准确率同样从 56.0% 提升到 84.
 用法：
 
 ```bash
-python -m src.training.rl3 \
+python -m src.training.grpo_original \
   --init checkpoints/sft.pt \
   --data data/rl_prompts.jsonl \
   --out checkpoints/rl3.pt \
@@ -190,7 +190,7 @@ python -m src.training.rl3 \
   --lr 5e-5 --beta 0.04 --clip_eps 0.2
 ```
 
-默认 `--steps 300 --inner_steps 4` 等价于 1200 次优化器更新；CPU 上比 `rl.py` 慢约 4 倍。设 `--inner_steps 1` 时退化为单步 on-policy（但仍保留 ratio/clip 结构）。
+默认 `--steps 300 --inner_steps 4` 等价于 1200 次优化器更新；CPU 上比 `grpo.py` 慢约 4 倍。设 `--inner_steps 1` 时退化为单步 on-policy（但仍保留 ratio/clip 结构）。
 
 ## 6. 推理
 
@@ -219,9 +219,9 @@ src/
 ├── training/
 │   ├── pretrain.py     # 阶段 1：预训练
 │   ├── sft.py          # 阶段 2：SFT
-│   ├── rl.py           # 阶段 3：简化 GRPO
-│   ├── rl2.py          # 阶段 3b：修正 KL 梯度加权的 GRPO
-│   └── rl3.py          # 阶段 3c：原始 GRPO（ratio clipping + k3 KL + 多步内层更新）
+│   ├── grpo.py          # 阶段 3：简化 GRPO
+│   ├── grpo_klfix.py    # 阶段 3b：修正 KL 梯度加权的 GRPO
+│   └── grpo_original.py # 阶段 3c：原始 GRPO（ratio clipping + k3 KL + 多步内层更新）
 └── inference/
     └── sample.py       # 推理
 data/                   # 运行时生成的数据
@@ -246,7 +246,7 @@ checkpoints/            # 运行时生成的模型权重
 2. **分词器**：字符级换成 BPE（如 `tokenizers` 库训练 8K–32K 词表），否则序列会非常长。
 3. **模型规模**：GPU 上把 `n_layer/n_head/n_embd` 提到 12/12/768 或更大，并加入混合精度、梯度累积。
 4. **SFT 数据**：换成 Alpaca、Firefly 等指令数据，保持“prompt 不算 loss”的做法。
-5. **奖励函数**：把 `src/training/rl.py` 里的整数匹配替换成数学判题（GSM8K）、单元测试（代码）、或奖励模型打分（人类偏好）。
+5. **奖励函数**：把 `src/training/grpo.py` 里的整数匹配替换成数学判题（GSM8K）、单元测试（代码）、或奖励模型打分（人类偏好）。
 6. **RL 算法**：真实场景通常需要 PPO 的 ratio clipping、多轮内层更新、batch 级优势归一化和参考模型 KL 控制器。
 
 ## 常见问题
@@ -258,4 +258,4 @@ A: 示例的 SFT 回答全是整数。换真实数据即可。
 A: 组内方差为 0 时优势为 0，此时只有 KL 项产生梯度，策略不会偏离参考模型。可以增大 `--group_size`、提高采样温度，或等策略产生对错混合。
 
 **Q: CPU 太慢？**
-A: 先跑冒烟测试：`python -m src.training.pretrain --max_steps 400`、`python -m src.training.sft --epochs 3`、`python -m src.training.rl --steps 30`。有 GPU 时脚本会自动使用。
+A: 先跑冒烟测试：`python -m src.training.pretrain --max_steps 400`、`python -m src.training.sft --epochs 3`、`python -m src.training.grpo --steps 30`。有 GPU 时脚本会自动使用。
