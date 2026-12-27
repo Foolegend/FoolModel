@@ -41,7 +41,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--data", type=str, default="data/rl_prompts.jsonl")
     parser.add_argument("--out", type=str, default="checkpoints/rl3.pt")
 
-    parser.add_argument("--steps", type=int, default=300)
+    parser.add_argument("--steps", type=int, default=600)
     parser.add_argument(
         "--inner_steps",
         type=int,
@@ -60,7 +60,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--temperature", type=float, default=1.0)
     parser.add_argument("--top_k", type=int, default=50)
     parser.add_argument("--lr", type=float, default=5e-5)
-    parser.add_argument("--beta", type=float, default=0.04, help="KL penalty weight")
+    parser.add_argument("--beta", type=float, default=0.02, help="KL penalty weight")
     parser.add_argument("--warmup_steps", type=int, default=10)
     parser.add_argument("--min_lr_ratio", type=float, default=0.1)
     parser.add_argument("--grad_clip", type=float, default=1.0)

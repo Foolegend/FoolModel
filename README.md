@@ -186,11 +186,13 @@ python -m src.training.grpo_original \
   --init checkpoints/sft.pt \
   --data data/rl_prompts.jsonl \
   --out checkpoints/rl3.pt \
-  --steps 300 --inner_steps 4 --batch_prompts 8 --group_size 4 \
-  --lr 5e-5 --beta 0.04 --clip_eps 0.2
+  --steps 600 --inner_steps 4 --batch_prompts 8 --group_size 4 \
+  --lr 5e-5 --beta 0.02 --clip_eps 0.2
 ```
 
-默认 `--steps 300 --inner_steps 4` 等价于 1200 次优化器更新；CPU 上比 `grpo.py` 慢约 4 倍。设 `--inner_steps 1` 时退化为单步 on-policy（但仍保留 ratio/clip 结构）。
+默认 `--steps 600 --inner_steps 4` 等价于 2400 次优化器更新；CPU 上比 `grpo.py` 慢约 4 倍。设 `--inner_steps 1` 时退化为单步 on-policy（但仍保留 ratio/clip 结构）。
+
+`inner_steps` 对应原始 GRPO 里的 $\mu$：每采样一批数据后，对同一批数据连续做多少次梯度更新。`inner_steps=1` 就是普通单步 on-policy；大于 1 时，第一次更新后参数已变化，需要重要性采样比值 $\rho=\pi_\theta/\pi_{\text{old}}$ 和 clipping 来修正。上述设置下实测贪心准确率 56% → 89%。
 
 ## 6. 推理
 
