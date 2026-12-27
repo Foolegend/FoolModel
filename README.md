@@ -9,6 +9,7 @@
 | 1. 预训练 | `src.training.pretrain` | `data/pretrain.txt` 原始文本 | 下一个字符预测，学习语言/算术规律 |
 | 2. 监督微调 (SFT) | `src.training.sft` | `data/sft.jsonl` 指令-回答 | 学会按“指令模板”作答，只在回答上算 loss |
 | 3. 强化学习 (GRPO) | `src.training.rl` | `data/rl_prompts.jsonl` | 用可验证奖励提高答对率，同时用 KL 约束靠近 SFT 模型 |
+| 3b. GRPO 变体 | `src.training.rl2` / `rl3` | `data/rl_prompts.jsonl` | `rl2` 修正 KL 梯度；`rl3` 按原始 GRPO 论文实现（ratio clipping + k3 KL + 多步内层更新） |
 
 为了能在笔记本上验证整条链路，示例任务是**一位数加法**：数据由 `src.datasets.make_data` 自动生成，奖励直接判断回答的最后一个整数是否等于正确答案。真实任务只需替换数据和奖励函数。
 
@@ -167,6 +168,30 @@ python -m src.training.rl2 \
 
 CPU 上 600 步约 1 分钟，实测贪心准确率同样从 56.0% 提升到 84.0%。
 
+### rl3：按原始 GRPO 论文实现的版本
+
+`src/training/rl3.py` 按 DeepSeekMath GRPO 的核心要素实现：
+
+- 每个外层 step 先从当前策略 $\pi_{\text{old}}$ 为每个 prompt 采 $G$ 个回答；
+- 对同一批数据做 `--inner_steps`（默认 4，即论文里的 $\mu$）次梯度更新；后续内层更新时 $\pi_\theta$ 已改变，因此使用逐 token 重要性采样比值 $\rho=\pi_\theta/\pi_{\text{old}}$，并用 `--clip_eps`（默认 0.2）做 PPO 风格 clipping：
+  `min(ρ·A, clip(ρ, 1-eps, 1+eps)·A)`；
+- 优势仍是组内相对优势 `(r - mean(r)) / std(r)`，整条回答共享；
+- KL 惩罚使用原始 GRPO 的逐 token k3 估计量 `π_ref/π_θ - log(π_ref/π_θ) - 1`，并按每条回答长度做 `1/|o_i|` 归一化；
+- 日志额外打印平均 `ratio` 和 `clip` 比例，便于观察当前策略离旧策略有多远。
+
+用法：
+
+```bash
+python -m src.training.rl3 \
+  --init checkpoints/sft.pt \
+  --data data/rl_prompts.jsonl \
+  --out checkpoints/rl3.pt \
+  --steps 300 --inner_steps 4 --batch_prompts 8 --group_size 4 \
+  --lr 5e-5 --beta 0.04 --clip_eps 0.2
+```
+
+默认 `--steps 300 --inner_steps 4` 等价于 1200 次优化器更新；CPU 上比 `rl.py` 慢约 4 倍。设 `--inner_steps 1` 时退化为单步 on-policy（但仍保留 ratio/clip 结构）。
+
 ## 6. 推理
 
 ```bash
@@ -194,8 +219,9 @@ src/
 ├── training/
 │   ├── pretrain.py     # 阶段 1：预训练
 │   ├── sft.py          # 阶段 2：SFT
-│   ├── rl.py           # 阶段 3：GRPO
-│   └── rl2.py          # 阶段 3b：修正 KL 梯度加权的 GRPO
+│   ├── rl.py           # 阶段 3：简化 GRPO
+│   ├── rl2.py          # 阶段 3b：修正 KL 梯度加权的 GRPO
+│   └── rl3.py          # 阶段 3c：原始 GRPO（ratio clipping + k3 KL + 多步内层更新）
 └── inference/
     └── sample.py       # 推理
 data/                   # 运行时生成的数据
