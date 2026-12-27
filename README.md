@@ -139,6 +139,34 @@ CPU 上 600 步约 1 分钟。整条流水线（预训练 + SFT + RL）约 5 分
 
 > 因为这是单步策略梯度（数据总是由当前策略生成的，重要性采样比值恒为 1），所以没有实现 PPO 的 ratio clipping。多步内层更新时再引入 clipping，就得到完整的 PPO-style GRPO。
 
+### rl2：修正 KL 梯度加权的 GRPO
+
+`src/training/rl2.py` 与 `rl.py` 其他部分完全相同，唯一区别是 KL 项的计算方式：
+
+- `rl.py` 把 k1 差值 `mean(log π_θ - log π_ref)` 直接加进 loss；对 θ 求导得到的是 `β·∇log π_θ`，在 on-policy 采样下期望为 0，KL 项几乎不产生约束（细节见 `doc/grpo_math.md` 5.3 节）。
+- `rl2.py` 先对 log 比值做停止梯度（`.detach()`），再乘 `log π_θ`：
+
+  ```python
+  log_ratio = (tok_logp - ref_logp).detach()
+  kl_loss = (log_ratio * tok_logp * mask).sum(dim=1) / lengths
+  loss = pg_loss + args.beta * kl_loss.mean()
+  ```
+
+  这样梯度变成 `log(π_θ/π_ref) · ∇log π_θ`，KL 惩罚才真正生效。日志同时打印 `kl`（k1 数值估计）和 `klg`（加权后的 KL loss 项）。
+
+用法：
+
+```bash
+python -m src.training.rl2 \
+  --init checkpoints/sft.pt \
+  --data data/rl_prompts.jsonl \
+  --out checkpoints/rl2.pt \
+  --steps 600 --batch_prompts 8 --group_size 4 \
+  --lr 5e-5 --beta 0.02
+```
+
+CPU 上 600 步约 1 分钟，实测贪心准确率同样从 56.0% 提升到 84.0%。
+
 ## 6. 推理
 
 ```bash
@@ -166,7 +194,8 @@ src/
 ├── training/
 │   ├── pretrain.py     # 阶段 1：预训练
 │   ├── sft.py          # 阶段 2：SFT
-│   └── rl.py           # 阶段 3：GRPO
+│   ├── rl.py           # 阶段 3：GRPO
+│   └── rl2.py          # 阶段 3b：修正 KL 梯度加权的 GRPO
 └── inference/
     └── sample.py       # 推理
 data/                   # 运行时生成的数据
