@@ -3,3 +3,5 @@ __pycache__/
 .venv/
 checkpoints/*.pt
 .idea/
+.env
+.wechat_cache.json
