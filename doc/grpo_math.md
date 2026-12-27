@@ -1,7 +1,14 @@
 # GRPO 数学推导（详细版）
 
-> 对应源码 `src/training/rl.py`。从 KL 正则化 RL 目标出发，逐步推导出策略梯度、
-> 组内相对优势、GRPO/PPO 代理目标以及 KL 惩罚的估计方式。
+> **代码仓库**：[Foolegend/FoolModel](https://github.com/Foolegend/FoolModel)
+> （`release-foolmode-v1` 分支：https://github.com/Foolegend/FoolModel/tree/release-foolmode-v1 ）
+>
+> **对应源码**：`src/training/rl.py`（原始 GRPO）、`src/training/rl2.py`
+> （按 5.3 节修正 KL 梯度加权），以及 `src/datasets/dataset.py`、`src/core/model.py` 等。
+> 本文中所有 `rl.py:行号`、`rl2.py` 等代码引用均基于该仓库的 `release-foolmode-v1` 分支。
+>
+> 内容：从 KL 正则化 RL 目标出发，逐步推导策略梯度、组内相对优势、GRPO/PPO 代理目标
+> 以及 KL 惩罚的估计方式。
 
 ---
 
@@ -1767,6 +1774,9 @@ $$
 
 ## 7. 代码逐项对照
 
+> 代码位置基于仓库 [Foolegend/FoolModel](https://github.com/Foolegend/FoolModel)
+> 的 `release-foolmode-v1` 分支（`src/training/rl.py`）。
+
 | 数学量 | 公式 | 代码位置 |
 |--------|------|----------|
 | 可验证奖励 $r(x,y)$ | 最后一个整数是否等于答案 | `rl.py:60-68`, `rl.py:218` |
@@ -1784,6 +1794,10 @@ $$
 ---
 
 ## 8. 实现层面的近似说明
+
+> 本节引用的代码行号同样基于
+> [Foolegend/FoolModel](https://github.com/Foolegend/FoolModel) 的
+> `release-foolmode-v1` 分支。
 
 1. **序列级而非长度归一化的策略梯度**：原版 GRPO 对每个回答除以 $L_i$
    （式 (12) 中的 $1/L_i$），代码 (16) 只用 $\sum_t\log\pi_\theta$，相当于按长度加权，
